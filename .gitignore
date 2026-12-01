@@ -1,4 +1,19 @@
+# Environment and secrets
 .env
+.venv/
 venv/
+
+# Python generated files
 __pycache__/
 *.pyc
+
+# Frontend dependencies
+node_modules/
+
+# Uploaded resumes and temporary files
+tempDir/
+temp_uploads/
+tempDir.zip
+Adarsh_Resume.pdf
+Upload_Resume.py
+front end design/
