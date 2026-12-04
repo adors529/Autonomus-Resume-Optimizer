@@ -1,0 +1,147 @@
+
+.login-page {
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+  background: #f5f8fc;
+  color: #17243a;
+  font-family: inherit;
+  padding: 0 7%;
+  display: flex;
+  flex-direction: column;
+}
+
+.login-layout {
+  width: 100%;
+  max-width: 1180px;
+  margin: auto;
+  padding: 55px 0;
+  display: grid;
+  grid-template-columns: 1fr 0.85fr;
+  gap: 75px;
+  align-items: center;
+}
+
+.login-copy h1 {
+  font-size: clamp(38px, 5vw, 58px);
+  line-height: 1.12;
+  letter-spacing: -2px;
+  margin: 24px 0;
+}
+
+.login-copy h1 em {
+  color: #4c83e8;
+  font-style: normal;
+}
+
+.login-copy > p {
+  max-width: 490px;
+  color: #718096;
+  line-height: 1.8;
+  margin-bottom: 35px;
+}
+
+.login-panel {
+  width: 100%;
+  max-width: 470px;
+  justify-self: end;
+  padding: 42px;
+  border-radius: 25px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 20px 60px rgba(40, 70, 120, 0.10);
+  backdrop-filter: blur(16px);
+}
+
+.login-panel .panel-heading {
+  margin-bottom: 30px;
+}
+
+.login-panel .panel-heading h2 {
+  font-size: 27px;
+  margin: 10px 0;
+}
+
+.login-panel .panel-heading p {
+  color: #8793a5;
+  font-size: 14px;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.login-form label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #39465a;
+  margin-top: 8px;
+}
+
+.login-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px 16px;
+  border: 1px solid #e2e9f2;
+  border-radius: 12px;
+  background: #f8faff;
+  outline: none;
+  font: inherit;
+  font-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.login-form input:focus {
+  border-color: #6c96e8;
+  box-shadow: 0 0 0 3px rgba(108, 150, 232, 0.12);
+}
+
+.login-panel .signup-submit {
+  width: 100%;
+  margin-top: 16px;
+  cursor: pointer;
+  border: none;
+}
+
+.login-panel .login-prompt {
+  margin-top: 25px;
+  text-align: center;
+  font-size: 13px;
+  color: #78869a;
+}
+
+.login-panel .login-prompt button {
+  background: none;
+  border: none;
+  color: #4c83e8;
+  font-weight: 700;
+  cursor: pointer;
+  font: inherit;
+}
+
+@media (max-width: 850px) {
+  .login-layout {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .login-panel {
+    justify-self: center;
+  }
+}
+
+@media (max-width: 520px) {
+  .login-page {
+    padding: 0 5%;
+  }
+
+  .login-panel {
+    padding: 27px 22px;
+  }
+
+  .login-copy h1 {
+    font-size: 38px;
+  }
+}

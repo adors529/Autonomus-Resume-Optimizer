@@ -11,7 +11,6 @@ load_dotenv()
 
 # Pydantic Models
 
-
 class SkillEvidence(BaseModel):
     skill: str
 

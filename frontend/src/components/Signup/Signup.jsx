@@ -1,312 +1,218 @@
 import { useState } from "react";
-import Header from "./components/Header";
-import ResumeUpload from "./components/ResumeUpload";
-import Results from "./components/Results";
-import Signup from "./components/Signup";
-import "./App.css";
+import "./Signup.css";
+import { authRequest } from "../../api";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
-
-export default function App() {
-  const [file, setFile] = useState(null);
-  const [targetRole, setTargetRole] = useState("");
-  const [jobDescription, setJobDescription] = useState("");
-  const [loading, setLoading] = useState(false);
+export default function Signup({ onLogin, onSignup }) {
+  const [role, setRole] = useState("candidate");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
-  const [result, setResult] = useState(null);
-  const [showSignup, setShowSignup] = useState(true);
 
-  async function handleOptimize(event) {
-    event.preventDefault();
-    setError("");
-    setResult(null);
+  async function handleSubmit(event) {
+  event.preventDefault();
+  setError("");
 
-    if (!file) {
-      setError("Please upload your resume first.");
-      return;
-    }
-    if (!targetRole.trim()) {
-      setError("Please enter the target job role.");
-      return;
-    }
-
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("target_role", targetRole.trim());
-    formData.append("job_description", jobDescription.trim());
-
-    setLoading(true);
-    try {
-      const response = await fetch(`${API_URL}/optimize`, {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(
-          data.detail || data.message || "Resume analysis failed.",
-        );
-      }
-      if (data.status === "error") {
-        throw new Error(
-          data.message || "The server could not process your resume.",
-        );
-      }
-      setResult(data);
-    } catch (err) {
-      setError(
-        err.message === "Failed to fetch"
-          ? `Could not connect to the backend. Check that the FastAPI server is running at ${API_URL}.`
-          : err.message,
-      );
-    } finally {
-      setLoading(false);
-    }
+  if (password.length < 8) {
+    setError("Password must contain at least 8 characters.");
+    return;
   }
 
-  function resetForm() {
-    setFile(null);
-    setTargetRole("");
-    setJobDescription("");
-    setResult(null);
-    setError("");
+  if (password !== confirmPassword) {
+    setError("Passwords do not match.");
+    return;
   }
+
+  try {
+    await authRequest("signup", email, password); // backend saves the user and returns a token
+    onSignup({ name, email, role }); // only runs if signup succeeded
+  } catch (err) {
+    setError(err.message); // e.g. "Email already registered"
+  }
+}
 
   return (
-    <>
-      {showSignup ? (
-        <Signup
-          onBack={() => setShowSignup(false)}
-          onSignup={(account) => {
-            console.log("Signup details:", account);
-          }}
-        />
-      ) : (
-        <div className="app-shell">
-          <div className="mesh mesh-blue" />
-          <div className="mesh mesh-mint" />
-          <Header />
+    <div className="signup-page">
+      <div className="signup-glow blue" />
+      <div className="signup-glow mint" />
 
-          <main className="main-content">
-            <section className="hero-section">
-              <div className="eyebrow">
-                <span className="eyebrow-dot" /> AI-POWERED CAREER TOOL
+      <nav className="signup-nav">
+        <button className="signup-logo" type="button" onClick={onLogin}>
+          <b>R</b> Resume<span>IQ</span>
+        </button>
+
+        <button className="back-link" type="button" onClick={onLogin}>
+          ← Back to Login
+        </button>
+      </nav>
+
+      <main className="signup-layout">
+        <section className="signup-copy">
+          <div className="signup-kicker">
+            <i /> YOUR CAREER JOURNEY STARTS HERE
+          </div>
+
+          <h1>
+            Build your future.
+            <br />
+            <em>Start today.</em>
+          </h1>
+
+          <p>
+            Create your ResumeIQ account and take the next step towards better
+            career opportunities with AI-powered resume insights.
+          </p>
+
+          <div className="signup-benefit">
+            <b>✓</b>
+            <div>
+              <strong>Smart Resume Analysis</strong>
+              <small>Understand your resume strengths.</small>
+            </div>
+          </div>
+
+          <div className="signup-benefit">
+            <b>✓</b>
+            <div>
+              <strong>Identify Skill Gaps</strong>
+              <small>Discover what your target role requires.</small>
+            </div>
+          </div>
+
+          <div className="signup-benefit">
+            <b>✓</b>
+            <div>
+              <strong>Improve Your Profile</strong>
+              <small>Present your experience with confidence.</small>
+            </div>
+          </div>
+
+          <blockquote>
+            Your next opportunity begins with presenting your potential.
+          </blockquote>
+        </section>
+
+        <section className="signup-panel">
+          <div className="panel-heading">
+            <small>CREATE YOUR ACCOUNT</small>
+            <h2>Join ResumeIQ</h2>
+            <p>Enter your details to get started.</p>
+          </div>
+
+          <div className="role-switch">
+            <button
+              type="button"
+              className={role === "candidate" ? "chosen" : ""}
+              onClick={() => setRole("candidate")}
+            >
+              <i className="role-symbol candidate-symbol">♙</i>
+              <span>
+                <strong>Candidate</strong>
+                <small>Find opportunities</small>
+              </span>
+              <i />
+            </button>
+
+            <button
+              type="button"
+              className={role === "recruiter" ? "chosen" : ""}
+              onClick={() => setRole("recruiter")}
+            >
+              <i className="role-symbol recruiter-symbol">♧</i>
+              <span>
+                <strong>Recruiter</strong>
+                <small>Find talent</small>
+              </span>
+              <i />
+            </button>
+          </div>
+
+          <form className="signup-form" onSubmit={handleSubmit}>
+            <label htmlFor="signup-name">Full Name</label>
+            <input
+              id="signup-name"
+              type="text"
+              placeholder="Enter your full name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+
+            <label htmlFor="signup-email">Email Address</label>
+            <input
+              id="signup-email"
+              type="email"
+              placeholder="Enter your email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+
+            <label htmlFor="signup-password">Password</label>
+            <input
+              id="signup-password"
+              type="password"
+              placeholder="Create a password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              minLength={8}
+              required
+            />
+
+            <label htmlFor="signup-confirm">Confirm Password</label>
+            <input
+              id="signup-confirm"
+              type="password"
+              placeholder="Re-enter your password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
+
+            {role === "candidate" && (
+              <div className="candidate-hint">
+                ✦ Your account will help you analyze resumes and prepare for
+                your target job roles.
               </div>
-              <h1>
-                Make your next move
-                <br />
-                <span>your best move.</span>
-              </h1>
-              <p className="hero-copy">
-                Get your resume ready for the role you want. Understand your
-                skill gaps, improve your experience, and present your strengths
-                with confidence.
-              </p>
-            </section>
-
-            <section className="workspace-grid">
-              <form
-                className="optimizer-form glass-card"
-                onSubmit={handleOptimize}
-              >
-                <div className="section-heading">
-                  <div>
-                    <span className="step-label">01 / YOUR PROFILE</span>
-                    <h2>Start with your resume</h2>
-                    <p>Share your resume and the role you're aiming for.</p>
-                  </div>
-                  <div className="heading-icon">✦</div>
-                </div>
-
-                <ResumeUpload file={file} onFileChange={setFile} />
-
-                <div className="form-group">
-                  <label htmlFor="targetRole">Target job role</label>
-                  <input
-                    id="targetRole"
-                    value={targetRole}
-                    onChange={(e) => setTargetRole(e.target.value)}
-                    placeholder="e.g. Business Analyst"
-                    maxLength={120}
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="jobDescription">
-                    Job description{" "}
-                    <span className="optional">(optional, recommended)</span>
-                  </label>
-                  <textarea
-                    id="jobDescription"
-                    value={jobDescription}
-                    onChange={(e) => setJobDescription(e.target.value)}
-                    placeholder="Paste the job description here so the AI can assess your resume against the role..."
-                    rows={5}
-                  />
-                </div>
-
-                {error && (
-                  <div className="error-message" role="alert">
-                    {error}
-                  </div>
-                )}
-
-                <button
-                  className="analyze-button"
-                  type="submit"
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <>
-                      <span className="spinner" /> Analyzing your resume...
-                    </>
-                  ) : (
-                    <>
-                      Analyze my resume <span>↗</span>
-                    </>
-                  )}
-                </button>
-                <p className="privacy-note">
-                  <span>◈</span> Your resume is processed for this analysis.
-                  Avoid uploading sensitive personal information.
-                </p>
-              </form>
-
-              <aside className="side-panel">
-                <div className="preview-card glass-card">
-                  <div className="preview-topline">
-                    <span className="preview-label">YOUR CAREER, REFRAMED</span>
-                    <span className="live-pill">
-                      <i /> AI READY
-                    </span>
-                  </div>
-                  <div className="score-visual">
-                    <div className="score-ring">
-                      <div>
-                        <strong>94</strong>
-                        <small>/100</small>
-                      </div>
-                    </div>
-                    <div className="score-caption">
-                      <strong>Potential match</strong>
-                      <span>Example score preview</span>
-                    </div>
-                  </div>
-                  <div className="preview-divider" />
-                  <div className="preview-point">
-                    <span className="point-check">✓</span>
-                    <div>
-                      <strong>Highlight relevant skills</strong>
-                      <small>Bring important experience forward</small>
-                    </div>
-                  </div>
-                  <div className="preview-point">
-                    <span className="point-check">✓</span>
-                    <div>
-                      <strong>Find skill gaps</strong>
-                      <small>See what the target role requires</small>
-                    </div>
-                  </div>
-                  <div className="preview-point">
-                    <span className="point-check">✓</span>
-                    <div>
-                      <strong>Strengthen your story</strong>
-                      <small>Make your achievements clearer</small>
-                    </div>
-                  </div>
-                </div>
-                <div className="tip-card">
-                  <span className="tip-icon">✧</span>
-                  <div>
-                    <strong>A better match starts with context.</strong>
-                    <p>
-                      Add the job description to get a more relevant assessment.
-                    </p>
-                  </div>
-                </div>
-              </aside>
-            </section>
-
-            {result && (
-              <section className="results-section" id="results">
-                <div className="results-heading">
-                  <div>
-                    <span className="step-label">02 / YOUR RESULTS</span>
-                    <h2>Your resume analysis</h2>
-                  </div>
-                  <button
-                    className="text-button"
-                    type="button"
-                    onClick={resetForm}
-                  >
-                    Start new analysis ↗
-                  </button>
-                </div>
-                <Results result={result} />
-              </section>
             )}
 
-            <section className="roles-section">
-              <div className="roles-heading">
-                <div>
-                  <span className="step-label">EXPLORE YOUR NEXT STEP</span>
-                  <h2>Popular career paths</h2>
-                </div>
-                <p>Use a target role to focus your resume analysis.</p>
+            {role === "recruiter" && (
+              <div className="candidate-hint">
+                ✦ Recruiter accounts can be used for recruitment-related
+                features.
               </div>
-              <div className="roles-grid">
-                {[
-                  [
-                    "◫",
-                    "Business Analyst",
-                    "Turn business needs into clear solutions",
-                    "Analytics",
-                  ],
-                  [
-                    "⌘",
-                    "Frontend Developer",
-                    "Build thoughtful digital experiences",
-                    "Technology",
-                  ],
-                  [
-                    "◎",
-                    "Data Analyst",
-                    "Find insights in data and trends",
-                    "Analytics",
-                  ],
-                  [
-                    "✳",
-                    "Implementation Analyst",
-                    "Help teams adopt useful software",
-                    "Technology",
-                  ],
-                ].map(([icon, title, desc, category]) => (
-                  <button
-                    className="role-card"
-                    type="button"
-                    key={title}
-                    onClick={() => {
-                      setTargetRole(title);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
-                  >
-                    <span className="role-icon">{icon}</span>
-                    <span className="role-category">{category}</span>
-                    <strong>{title}</strong>
-                    <small>{desc}</small>
-                    <span className="role-arrow">↗</span>
-                  </button>
-                ))}
+            )}
+
+            {error && (
+              <div className="signup-error" role="alert">
+                {error}
               </div>
-            </section>
-          </main>
-          <footer className="footer">
-            <span>ResumeIQ</span>
-            <span>Designed to help people show their potential.</span>
-          </footer>
-        </div>
-      )}
-    </>
+            )}
+
+            <button className="signup-submit" type="submit">
+              Create Account <span>↗</span>
+            </button>
+
+            <p className="signup-terms">
+              By creating an account, you agree to our Terms of Service and
+              Privacy Policy.
+            </p>
+          </form>
+
+          <div className="login-prompt">
+            Already have an account?{" "}
+            <button type="button" onClick={onLogin}>
+              Login
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <footer className="signup-footer">
+        <span>© 2026 ResumeIQ</span>
+        <span>Designed to help people show their potential.</span>
+      </footer>
+    </div>
   );
 }

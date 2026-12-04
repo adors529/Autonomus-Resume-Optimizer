@@ -3,8 +3,10 @@ import Header from "./components/Header";
 import ResumeUpload from "./components/ResumeUpload";
 import Results from "./components/Results";
 import "./App.css";
+import Signup from "./components/Signup/Signup";
+import Login from "./components/Login/Login";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+import { API_URL, getToken, logout, optimizeResume } from "./api";
 
 export default function App() {
   const [file, setFile] = useState(null);
@@ -13,7 +15,10 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
+  // const [showSignup, setShowSignup] = useState("Signup");
+  const [currentPage, setCurrentPage] = useState(getToken() ? "Optimizer" : "Login");
 
+  
   async function handleOptimize(event) {
     event.preventDefault();
     setError("");
@@ -66,8 +71,61 @@ export default function App() {
     setResult(null);
     setError("");
   }
+  
+
+if (currentPage === "Login") {
+  return (
+    <Login
+      onLogin={(account) => {
+        console.log("Login details:", account);
+        setCurrentPage("Optimizer");
+      }}
+      onSignup={() => setCurrentPage("Signup")}
+    />
+  );
+}
+
+if (currentPage === "Signup") {
+  return (
+    <Signup
+      onLogin={() => setCurrentPage("Login")}
+      onSignup={(account) => {
+        console.log("Signup details:", account);
+        setCurrentPage("Login");
+      }}
+    />
+  );
+}
+
+
+
+
+
+//   if (currentPage === "Login") {
+//   return (
+//     <Login
+//       onLogin={(account) => {
+//         console.log("Login details:", account);
+//         setCurrentPage("Optimizer");
+//       }}
+//       onSignup={() => setCurrentPage("Signup")}
+//     />
+//   );
+// }
+
+//   if (showSignup==="Signup") {
+//   return (
+//     <Signup
+//       onBack={() => setShowSignup("Login")}
+//       onSignup={(account) => {
+//         console.log("Signup details:", account);
+//       }}
+//     />
+//   );
+// }
 
   return (
+    
     <div className="app-shell">
       <div className="mesh mesh-blue" />
       <div className="mesh mesh-mint" />
