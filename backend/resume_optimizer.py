@@ -1,17 +1,17 @@
 import os
+import re
 import shutil
 import logging
+import uuid
+
 from pypdf import PdfReader
 from docx import Document
 from dotenv import load_dotenv
-import uuid
 from fastapi import HTTPException
 
 from langchain.agents import create_agent
 from langchain_groq import ChatGroq
 from services.skill_assessment import assess_skills
-
-import re
 
 load_dotenv()
 
@@ -27,9 +27,6 @@ You are an expert Autonomous Technical Recruiter and Resume Optimization Agent. 
 You must strictly follow these structural and safety rules:
 
 1. TONALITY & FORMATTING:
-- Maintain an objective, professional, and encouraging corporate tone.
-- Organize all feedback using clear Markdown sections, headers, and bullet points.
-
 - Maintain an objective, professional, and encouraging corporate tone.
 - Output PLAIN TEXT only. Do NOT use Markdown symbols such as **, ##, --- or backticks.
 - Use simple section titles in CAPS and hyphen bullets ("- ").
@@ -50,14 +47,25 @@ You must strictly follow these structural and safety rules:
 - Rewrite weak bullet points using the action-oriented STAR method (Situation, Task, Action, Result) to emphasize metrics, impact, and results.
 
 5. ACCURACY & ANTI-HALLUCINATION RULES:
-- CRITICAL: Never fabricate, invent, or guess dates, company names, certifications, or metrics. 
+- CRITICAL: Never fabricate, invent, or guess dates, company names, certifications, or metrics.
 - If the raw resume says the candidate "managed a team", do not change it to "managed a team of 50 people" unless the number 50 is explicitly stated in the source text.
 - If vital details are missing to complete an optimization task, do not make them up; list them clearly in a dedicated 'Missing Context' section so the user can provide them.
 """
 
 TEMP_DIR = "temp_uploads"
-
 MAX_SIZE = 5 * 1024 * 1024  # 5 MB
+ALLOWED_EXTENSIONS = (".pdf", ".docx")
+
+
+# ---------- Helpers ----------
+def strip_markdown(text: str) -> str:
+    text = re.sub(r"^\s*---+\s*$", "", text, flags=re.MULTILINE)  # dividers
+    text = re.sub(r"^#{1,6}\s*", "", text, flags=re.MULTILINE)    # headers
+    text = re.sub(r"\*\*(.*?)\*\*", r"\1", text)                  # bold
+    text = re.sub(r"\*(.*?)\*", r"\1", text)                      # italics
+    text = re.sub(r"`", "", text)                                 # backticks
+    return text.strip()
+
 
 # ---------- Resume parsing (also used as the agent's tool) ----------
 def parse_resume(file_path: str) -> str:
@@ -93,13 +101,20 @@ agent = create_agent(model=model, tools=[parse_resume], system_prompt=SYSTEM_PRO
 # ---------- Full pipeline: upload -> parse -> assess -> optimize ----------
 def run_resume_optimization(upload_file, target_role: str, job_description: str) -> dict:
     """Takes a FastAPI UploadFile and returns the optimization result."""
+    ext = os.path.splitext(upload_file.filename or "")[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="Only PDF or DOCX files are allowed")
+
     os.makedirs(TEMP_DIR, exist_ok=True)
-    temp_path = os.path.join(TEMP_DIR, upload_file.filename)
+    temp_path = os.path.join(TEMP_DIR, f"{uuid.uuid4().hex}{ext}")
 
     try:
         # Save uploaded resume
         with open(temp_path, "wb") as buffer:
             shutil.copyfileobj(upload_file.file, buffer)
+
+        if os.path.getsize(temp_path) > MAX_SIZE:
+            raise HTTPException(status_code=413, detail="File too large (max 5 MB)")
 
         # Extract resume text
         resume_text = parse_resume(temp_path)
@@ -111,28 +126,19 @@ def run_resume_optimization(upload_file, target_role: str, job_description: str)
         content = f"""
         Resume File Path: "{temp_path}"
         Target Job Position: "{target_role}"
+        Job Description: "{job_description}"
 
         Please execute your parse_resume tool on the file path above.
-        Evaluate the text, find role-specific keywords,
-        and give optimization steps.
+        Evaluate the resume text against the job description,
+        find role-specific keywords, and give optimization steps.
         """
 
-
-        def strip_markdown(text: str) -> str:
-            text = re.sub(r"^\s*---+\s*$", "", text, flags=re.MULTILINE)  # dividers
-            text = re.sub(r"^#{1,6}\s*", "", text, flags=re.MULTILINE)    # headers
-            text = re.sub(r"\*\*(.*?)\*\*", r"\1", text)                  # bold
-            text = re.sub(r"\*(.*?)\*", r"\1", text)                      # italics
-            text = re.sub(r"`", "", text)                                 # backticks
-            return text.strip()
-
         # Run agent
-        config = {"configurable": {"thread_id": "react-session-1"}}
+        config = {"configurable": {"thread_id": uuid.uuid4().hex}}
         result = agent.invoke(
             {"messages": [{"role": "user", "content": content}]},
             config=config,
         )
-
 
         try:
             ai_response = result["messages"][-1].content
@@ -140,7 +146,7 @@ def run_resume_optimization(upload_file, target_role: str, job_description: str)
             ai_response = str(result["messages"][-1])
 
         return {
-            "optimized_resume": ai_response,
+            "optimized_resume": strip_markdown(ai_response),
             "skill_assessment": skill_assessment,
         }
 

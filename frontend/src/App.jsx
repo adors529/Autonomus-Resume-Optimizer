@@ -19,7 +19,7 @@ export default function App() {
   const [currentPage, setCurrentPage] = useState(getToken() ? "Optimizer" : "Login");
 
   
-  async function handleOptimize(event) {
+    async function handleOptimize(event) {
     event.preventDefault();
     setError("");
     setResult(null);
@@ -40,18 +40,8 @@ export default function App() {
 
     setLoading(true);
     try {
-      const response = await fetch(`${API_URL}/optimize`, {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data.detail || data.message || "Resume analysis failed.");
-      }
-      if (data.status === "error") {
-        throw new Error(data.message || "The server could not process your resume.");
-      }
+      const data = await optimizeResume(formData);
+      if (!data) return; // token was invalid, user is being logged out
       setResult(data);
     } catch (err) {
       setError(
@@ -71,32 +61,24 @@ export default function App() {
     setResult(null);
     setError("");
   }
-  
 
-if (currentPage === "Login") {
-  return (
-    <Login
-      onLogin={(account) => {
-        console.log("Login details:", account);
-        setCurrentPage("Optimizer");
-      }}
-      onSignup={() => setCurrentPage("Signup")}
-    />
-  );
-}
+  if (currentPage === "Login") {
+    return (
+      <Login
+        onLogin={() => setCurrentPage("Optimizer")}
+        onSignup={() => setCurrentPage("Signup")}
+      />
+    );
+  }
 
-if (currentPage === "Signup") {
-  return (
-    <Signup
-      onLogin={() => setCurrentPage("Login")}
-      onSignup={(account) => {
-        console.log("Signup details:", account);
-        setCurrentPage("Login");
-      }}
-    />
-  );
-}
-
+  if (currentPage === "Signup") {
+    return (
+      <Signup
+        onLogin={() => setCurrentPage("Login")}
+        onSignup={() => setCurrentPage("Optimizer")}
+      />
+    );
+  }
 
 
 
